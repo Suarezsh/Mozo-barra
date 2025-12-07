@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Bebidas - Puro Camarón</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        h1, h2, h3 {
+            font-family: 'Anton', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-black min-h-screen">
+
+    <!-- Header -->
+    <div class="max-w-6xl mx-auto mb-8 pt-8 px-4">
+        <h1 class="text-4xl md:text-6xl font-bold text-center mb-2 uppercase tracking-wider flex items-center justify-center gap-2" 
+            style="color: #ff6b05; text-shadow: 0 0 3px #ff6b05, 0 0 6px #ff6b05;">
+          <span>PUR</span><i class="fas fa-shrimp" style="font-size: 0.8em;"></i><span>CAMARÓN</span>
+        </h1>
+        <p class="text-gray-400 text-center text-sm md:text-base tracking-widest">GESTOR DE BEBIDAS</p>
+    </div>
+
+    <!-- Products Grid -->
+    <div id="products-grid" class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-20 px-4">
+        <!-- Los productos se insertarán aquí dinámicamente -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="col-span-full text-center py-20">
+        <p class="text-gray-500 text-xl">No hay bebidas agregadas aún</p>
+        <p class="text-gray-600 mt-2">Presiona el botón + para agregar bebidas</p>
+    </div>
+
+    <!-- Floating Add Button -->
+    <button id="add-btn" class="fixed bottom-8 right-8 w-16 h-16 md:w-20 md:h-20 bg-orange-500 hover:bg-orange-600 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 z-50" style="box-shadow: 0 0 30px rgba(255, 107, 5, 0.6);">
+        <i class="fas fa-plus text-white text-3xl"></i>
+    </button>
+
+    <!-- Add Product Modal -->
+    <div id="add-modal" class="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-900 rounded-2xl w-full max-w-md border-2 border-orange-500/30 shadow-2xl">
+            <div class="p-6 border-b border-gray-800">
+                <h2 class="text-3xl font-bold text-white uppercase tracking-wider" style="font-family: 'Anton', sans-serif;">
+                    Nueva <span class="text-orange-500">Bebida</span>
+                </h2>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-gray-400 mb-2 text-sm uppercase tracking-wide">Nombre de la Bebida</label>
+                    <input id="product-name" type="text" class="w-full px-4 py-3 bg-black border border-gray-700 rounded-lg text-white focus:border-orange-500 focus:outline-none transition-colors" placeholder="Ej: Margarita de Coral">
+                </div>
+
+                <div class="flex gap-4 pt-4">
+                    <button id="cancel-btn" class="flex-1 px-6 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors duration-300 font-semibold uppercase tracking-wide">
+                        Cancelar
+                    </button>
+                    <button id="save-btn" class="flex-1 px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition-colors duration-300 font-semibold uppercase tracking-wide shadow-lg" style="box-shadow: 0 0 20px rgba(255, 107, 5, 0.4);">
+                        Agregar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-900 rounded-2xl w-full max-w-md border-2 border-red-500/30 shadow-2xl">
+            <div class="p-6 border-b border-gray-800">
+                <h2 class="text-2xl font-bold text-white uppercase tracking-wider" style="font-family: 'Anton', sans-serif;">
+                    Confirmar <span class="text-red-500">Eliminación</span>
+                </h2>
+            </div>
+            
+            <div class="p-6">
+                <p class="text-gray-300 mb-6 text-lg">
+                    ¿Estás seguro de eliminar <span id="delete-product-name" class="text-orange-500 font-bold"></span>?
+                </p>
+
+                <div class="flex gap-4">
+                    <button id="cancel-delete-btn" class="flex-1 px-6 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors duration-300 font-semibold uppercase tracking-wide">
+                        Cancelar
+                    </button>
+                    <button id="confirm-delete-btn" class="flex-1 px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors duration-300 font-semibold uppercase tracking-wide shadow-lg">
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let products = [];
+        let productToDelete = null;
+
+        // Cargar productos del localStorage al inicio
+        function loadProducts() {
+            const saved = localStorage.getItem('puro-camaron-bebidas');
+            if (saved) {
+                products = JSON.parse(saved);
+            }
+        }
+
+        // Guardar productos en localStorage
+        function saveProducts() {
+            localStorage.setItem('puro-camaron-bebidas', JSON.stringify(products));
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            if (products.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                grid.innerHTML = products.map(product => {
+                    const isActive = product.quantity > 0;
+                    return `
+                        <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-6 border-2 shadow-2xl relative overflow-hidden transition-all duration-500"
+                             style="border-color: ${isActive ? 'rgba(255, 107, 5, 0.6)' : 'rgba(255, 107, 5, 0.1)'}; box-shadow: ${isActive ? '0 0 30px rgba(255, 107, 5, 0.6), 0 0 60px rgba(255, 107, 5, 0.4), 0 0 90px rgba(255, 107, 5, 0.2)' : '0 0 10px rgba(255, 107, 5, 0.1)'};">
+                            
+                            <div class="absolute inset-0 blur-xl transition-all duration-500" style="background-color: ${isActive ? 'rgba(255, 107, 5, 0.15)' : 'rgba(255, 107, 5, 0.02)'};"></div>
+                            
+                            <button onclick="deleteProduct(${product.id})" class="absolute top-3 right-3 w-8 h-8 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 shadow-lg z-10">
+                                <i class="fas fa-times text-white text-sm"></i>
+                            </button>
+
+                            <div class="relative z-10 mb-6">
+                                <div class="flex items-center gap-4 mb-4">
+                                    <i class="fas fa-cocktail text-4xl md:text-5xl transition-all duration-500" style="color: ${isActive ? '#ff6b05' : 'rgba(255, 107, 5, 0.3)'}; filter: ${isActive ? 'drop-shadow(0 0 10px #ff6b05) drop-shadow(0 0 20px #ff6b05)' : 'none'};"></i>
+                                    <h3 class="text-2xl md:text-3xl font-bold uppercase tracking-wide transition-all duration-500 flex-1" 
+                                        style="font-family: 'Anton', sans-serif; color: ${isActive ? '#fff' : 'rgba(255, 255, 255, 0.3)'}; text-shadow: ${isActive ? '0 0 10px #ff6b05, 0 0 20px #ff6b05, 0 0 30px #ff6b05' : 'none'};">
+                                        ${product.name}
+                                    </h3>
+                                </div>
+                            </div>
+
+                            <div class="relative z-10 flex items-center justify-between bg-black/40 rounded-xl p-4 border border-orange-500/20">
+                                <button onclick="updateQuantity(${product.id}, -1)" class="w-16 h-16 md:w-20 md:h-20 bg-orange-500 hover:bg-orange-600 rounded-xl flex items-center justify-center transition-all duration-300 hover:scale-105 shadow-lg">
+                                    <i class="fas fa-minus text-white text-2xl"></i>
+                                </button>
+
+                                <div class="text-5xl md:text-6xl font-bold tabular-nums transition-all duration-500" style="font-family: 'Anton', sans-serif; color: ${isActive ? '#fff' : 'rgba(255, 255, 255, 0.3)'}; text-shadow: ${isActive ? '0 0 15px #ff6b05, 0 0 30px #ff6b05, 0 0 45px #ff6b05, 0 0 60px #ff6b05' : 'none'};">
+                                    ${product.quantity}
+                                </div>
+
+                                <button onclick="updateQuantity(${product.id}, 1)" class="w-16 h-16 md:w-20 md:h-20 bg-orange-500 hover:bg-orange-600 rounded-xl flex items-center justify-center transition-all duration-300 hover:scale-105 shadow-lg">
+                                    <i class="fas fa-plus text-white text-2xl"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function addProduct() {
+            const name = document.getElementById('product-name').value.trim();
+            if (name) {
+                products.push({
+                    id: Date.now(),
+                    name: name,
+                    quantity: 1
+                });
+                document.getElementById('product-name').value = '';
+                saveProducts();
+                closeModal();
+                renderProducts();
+            }
+        }
+
+        function updateQuantity(id, delta) {
+            products = products.map(p => {
+                if (p.id === id) {
+                    return { ...p, quantity: Math.max(0, p.quantity + delta) };
+                }
+                return p;
+            });
+            saveProducts();
+            renderProducts();
+        }
+
+        function deleteProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (product) {
+                productToDelete = id;
+                document.getElementById('delete-product-name').textContent = product.name;
+                document.getElementById('delete-modal').classList.remove('hidden');
+            }
+        }
+
+        function confirmDelete() {
+            products = products.filter(p => p.id !== productToDelete);
+            productToDelete = null;
+            saveProducts();
+            document.getElementById('delete-modal').classList.add('hidden');
+            renderProducts();
+        }
+
+        function openModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            productToDelete = null;
+        }
+
+        // Event listeners
+        document.getElementById('add-btn').addEventListener('click', openModal);
+        document.getElementById('cancel-btn').addEventListener('click', closeModal);
+        document.getElementById('save-btn').addEventListener('click', addProduct);
+        document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+        document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+
+        // Enter key para agregar producto
+        document.getElementById('product-name').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addProduct();
+        });
+
+        // Cargar productos al iniciar
+        loadProducts();
+        renderProducts();
+    </script>
+
+</body>
+  </html>
